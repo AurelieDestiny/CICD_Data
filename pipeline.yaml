@@ -1,0 +1,32 @@
+# .github/workflows/data-pipeline.yml
+name: Data Analytics CI/CD
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up Python
+      uses: actions/setup-python@v3
+      with:
+        python-version: '3.x'
+    - name: Install dependencies & Test
+      run: |
+        pip install -r requirements.txt
+        pytest tests/
+        # Add data quality checks here (e.g., great_expectations check)
+    - name: Build Docker image
+      run: docker build -t my-analytics-app:latest .
+
+  deploy-staging:
+    if: github.ref == 'refs/heads/develop' && success()
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+    - name: Deploy to Staging Environment (
